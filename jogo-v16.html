@@ -155,6 +155,18 @@ button:focus-visible{outline:2px solid var(--ouro);outline-offset:2px}
 #slots div{background:var(--vidro);border-color:var(--borda);border-radius:8px}
 #slots div.on{border-color:var(--ouro);background:linear-gradient(90deg,#5b4200e6,#2a2008e6);box-shadow:0 0 16px #ffc83d66}
 #feed div{border-left:3px solid var(--ouro);border-radius:6px}
+/* barra de vida, kits e granadas no centro de baixo */
+#vitals{left:0;right:0;bottom:14px;width:max-content;margin:0 auto;display:flex;align-items:center;gap:10px}
+#vitals #life{width:min(280px,34vw);flex:none}
+#vitals .item{display:flex;align-items:center;gap:4px;height:40px;padding:0 9px;background:var(--vidro);border:1px solid var(--borda);border-radius:8px;box-shadow:0 4px 12px #0008}
+#vitals svg{width:30px;height:30px}
+#vitals b{font-size:22px;min-width:14px;text-align:center}
+#vitals small{font-size:11px;text-transform:uppercase}
+#vitals .zero{opacity:.45}
+@media(max-width:700px){#vitals #life{width:130px}#vitals small{display:none}}
+/* celular: mais compacto, e a munição sobe para não ficar em cima */
+@media(pointer:coarse){#vitals{bottom:6px;gap:6px}#vitals #life{width:min(130px,16vw)}#vitals .item{height:32px;padding:0 7px}#vitals svg{width:24px;height:24px}#vitals b{font-size:18px}#vitals small{display:none}
+#ammo{left:0;right:0;margin:0 auto;width:max-content;bottom:46px;font-size:17px;padding:3px 10px}}
 </style>
 </head>
 <body>
@@ -162,7 +174,7 @@ button:focus-visible{outline:2px solid var(--ouro);outline-offset:2px}
 <div id="shop"><h2>Loja <span id="coins"></span></h2><div id="tabs"><button data-tab="skins">Caixas de skins</button><button data-tab="guns">Caixas de armas</button><button data-tab="anims">Animações de kill</button></div>
 <div id="guns"></div><div id="stage"></div><p id="info"></p><div id="items"></div><button id="equip">Equipar</button><p id="odds"></p><div id="window"><div id="reel"></div></div><button id="open">Abrir caixa</button> <button id="close">Voltar ao lobby</button></div>
 <div id="score" class="hud"></div>
-<div id="life" class="hud"><i></i></div>
+<div id="vitals" class="hud"><div id="life"><i></i></div><div class="item" id="kitBox" title="Kit médico"><svg viewBox="0 0 32 32"><path fill="none" stroke="#fff" stroke-width="2.5" d="M11 8V5h10v3"/><rect x="3" y="8" width="26" height="20" rx="4" fill="#e5343a" stroke="#fff" stroke-width="2"/><path fill="#fff" d="M13.5 12h5v3.500h3.500v5h-3.500v3.500h-5v-3.500h-3.500v-5h3.500z"/></svg><b></b></div><div class="item" id="nadeBox"><svg viewBox="0 0 32 32"><circle cx="15" cy="20" r="10" stroke="#fff" stroke-width="2"/><path fill="#c9ced6" d="M11 6h9v5h-9z"/><path fill="none" stroke="#fff" stroke-width="2.5" d="M19 7l7 3v9"/></svg><b></b><small></small></div></div>
 <div id="ammo" class="hud"></div>
 <svg id="skull" viewBox="0 0 100 100"><path fill="#f4f0e6" stroke="#b00" stroke-width="3" d="M50 6C24 6 12 24 12 44c0 12 6 20 15 25v17h46V69c9-5 15-13 15-25C88 24 76 6 50 6z"/><g fill="#200"><circle cx="33" cy="48" r="10"/><circle cx="67" cy="48" r="10"/><path d="M50 57l-6 11h12z"/><path d="M38 74h4v12h-4zM48 74h4v12h-4zM58 74h4v12h-4z"/></g><circle cx="52" cy="24" r="7" fill="#200" stroke="#d00" stroke-width="4"/><path stroke="#d00" stroke-width="2" fill="none" d="M46 19l-10-8M59 20l11-6M58 30l8 9"/></svg>
 <div id="aim" class="hud"><i></i><i></i><i></i><i></i></div>
@@ -409,7 +421,9 @@ function fighter(hair) {
 const player = fighter(0x3b2412), bot = fighter(0x111111), ally = fighter(0x2a1a0c), bot2 = fighter(0x111111);
 player.team = ally.team = 0; bot.team = bot2.team = 1;
 let mode = '1v1', fxDeath = false;
-const active = () => mode === '2v2' ? [player, ally, bot, bot2] : [player, bot];
+const cast = [player, bot, ally, bot2];
+let brList = [];
+const active = () => mode === 'br' ? brList : mode === '2v2' ? [player, ally, bot, bot2] : [player, bot];
 const bots = () => active().filter(a => a !== player);
 const enemies = who => active().filter(a => a.team !== who.team && a.hp > 0);
 const nearest = (who, list) => list.slice().sort((a, b) => who.pos.distanceTo(a.pos) - who.pos.distanceTo(b.pos))[0];
@@ -545,7 +559,7 @@ for (const p of [-HALF, HALF]) {
 // ===== PAREDE DE GELO =====
 let walls = [], iceCool = 0;
 function placeIce(who = player) {
-  if (who === player) { if (iceCool > 0 || player.hp <= 0) return; iceCool = 8; }
+  if (who === player) { if (iceCool > 0 || player.hp <= 0) return; iceCool = 2; }
   const ang = who === player ? yaw : who.group.rotation.y;
   const forward = V(-Math.sin(ang), 0, -Math.cos(ang));
   const center = who.pos.clone().addScaledVector(forward, -0.5);
@@ -864,6 +878,7 @@ function hurt(who, target, damage, headshot, lethal, point, nade) {
   }
   const name = nade ? 'Granada' : who.weapon.name;
   if (damage && target.hp > 0) {
+    const vivos = active().filter(a => a.hp > 0).length; // quantos estavam vivos antes do golpe
     const dealt = Math.min(target.hp, lethal ? target.hp : damage * (who === player ? 1 : BOT.damage));
     target.hp -= dealt;
     if (who === player) {
@@ -873,6 +888,10 @@ function hurt(who, target, damage, headshot, lethal, point, nade) {
       if (headshot && !nade) { headFx(point, who.weapon.cat); xm('heads'); }
     } else if (target === player) stats.taken += dealt;
     target.flash = 0.1;
+    if (target === player && who !== player) {
+      player.attacker = who; player.hitAt = performance.now();
+      if (mode === '2v2' && ally.ai && ally.pos.distanceTo(who.pos) < 28) { ally.ai.last = who.pos.clone(); ally.ai.memory = 4; }
+    }
     if (target === player) { $('hurt').style.opacity = 1; setTimeout(() => $('hurt').style.opacity = 0, 120); }
     beep(900, 0.08);
     if (who === player) { $('aim').className = 'hud hit'; setTimeout(() => $('aim').className = 'hud', 120); }
@@ -884,14 +903,19 @@ function hurt(who, target, damage, headshot, lethal, point, nade) {
         if (who === player && target !== player) { stats.kills++; save.coins += headshot ? 30 : 20; gainXP(headshot ? 75 : 50); xm('kills'); }
         if (target === player) stats.deaths++;
       }
-      if (canKnock) knock(target);
+      if (canKnock) { target.downBy = who; target.downWith = name; knock(target); }
       else {
         if (who === player && target !== player && ANIMS[save.anim]) { killFx(save.anim, target.group, scene); target.group.visible = false; fxDeath = true; }
         deathSound();
         eliminate(target);
+        if (who === player) tryKillcam(vivos, target, name);
       }
     }
   }
+}
+// killcam só com 2 ou 3 vivos antes da eliminação, e só para quem matou (e continua vivo)
+function tryKillcam(vivos, victim, weapon) {
+  if (vivos <= 3 && victim.team !== player.team && player.hp > 0) window.killcam?.(label(victim), weapon);
 }
 const standing = team => active().filter(a => a.team === team && a.hp > 0 && !a.down);
 function stopPlayer() { player.slide = slide = dash = jumpAsk = 0; firing = ads = false; }
@@ -910,17 +934,24 @@ function eliminate(a) {
   } else if (a === player) { stopPlayer(); notice('Você foi eliminado! Acompanhando seu aliado'); }
 }
 const near = (a, b, r) => Math.hypot(a.pos.x - b.pos.x, a.pos.z - b.pos.z) < r && Math.abs(a.pos.y - b.pos.y) < 1.2;
+const REVIVE = 7; // segundos para reviver: igual para jogador e bots
+let downClock = 0;
 function updateDown(dt) {
+  const now = performance.now(), real = Math.min((now - downClock) / 1000, 0.25); downClock = now; // não atrasa em aparelho lento
   for (const a of active()) {
     if (state !== 'play') return;
     if (!a.down) continue;
     const helper = standing(a.team).find(m => near(m, a, 1.8) && (m !== player || keys.KeyF));
     if (helper) {
-      a.need = helper === player ? 4 : 0.6; // bot levanta o parceiro quase na hora
-      if ((a.rev += dt) >= a.need) { Object.assign(a, { down: false, hp: 40, rev: 0, crouch: false }); beep(900, 0.4, 'triangle'); notice(`${label(a)} foi reanimado`); }
+      a.need = REVIVE;
+      if ((a.rev += real) >= a.need) { Object.assign(a, { down: false, hp: 40, rev: 0, crouch: false }); beep(900, 0.4, 'triangle'); notice(`${label(a)} foi reanimado`); }
     } else {
       a.rev = 0;
-      if ((a.hp -= 3 * dt) <= 0) { deathSound(); eliminate(a); }
+      if ((a.hp -= 3 * dt) <= 0) {
+        const vivos = active().filter(x => x.hp > 0 || x === a).length;
+        deathSound(); eliminate(a);
+        if (a.downBy === player) tryKillcam(vivos, a, a.downWith);
+      }
     }
   }
 }
@@ -1050,12 +1081,16 @@ function updateBot(bot, dt) {
   const all = enemies(bot), foes = all.some(f => !f.down) ? all.filter(f => !f.down) : all; // prioriza quem está de pé
   const shown = foes.filter(f => canSee(eye(bot), eye(f)));
   // alvo: perto, ferido ou o mesmo do parceiro
-  const worth = f => bot.pos.distanceTo(f.pos) + f.hp * 0.06 - (mates.some(m => m !== player && m.foe === f) ? 4 : 0);
+  // o aliado dá prioridade a quem está atacando ou cercando o jogador
+  const guard = f => bot === ally && player.hp > 0 ? (player.attacker === f && performance.now() - player.hitAt < 4000 ? 12 : f.pos.distanceTo(player.pos) < 9 ? 5 : 0) : 0;
+  const worth = f => bot.pos.distanceTo(f.pos) + f.hp * 0.06 - (mates.some(m => m !== player && m.foe === f) ? 4 : 0) - guard(f);
   const foe = (shown.length ? shown : foes).slice().sort((a, b) => worth(a) - worth(b))[0];
   if (!foe) { move(bot, 0, 0, dt); return; }
   bot.foe = foe;
   const see = shown.length > 0;
-  const to = foe.pos.clone().sub(bot.pos).setY(0), dist = to.length();
+  // sem enxergar, usa só a última posição vista ou ouvida
+  const known = see ? foe.pos : ai.memory > 0 ? ai.last : null;
+  const to = (known || ai.goal).clone().sub(bot.pos).setY(0), dist = known ? to.length() : Infinity;
   to.normalize();
   ai.seen = see ? ai.seen + dt : 0;
   if (see) for (const a of [bot, ...mates]) if (a.ai) { a.ai.last = foe.pos.clone(); a.ai.memory = 6; } // avisa o time
@@ -1077,7 +1112,11 @@ function updateBot(bot, dt) {
     ai.duck = Math.random() < 0.35;
     if (!see && ai.memory <= 0) {
       ai.goal.set(Math.random() * 30 - 15, 0, Math.random() * 30 - 15);
-      if (bot === ally && player.hp > 0) ai.goal.multiplyScalar(0.2).add(player.pos);
+      if (bot === ally && player.hp > 0) { // patrulha à frente do jogador, sem grudar nele
+        const front = player.team ? 1 : -1;
+        ai.goal.set(player.pos.x + Math.random() * 14 - 7, 0, player.pos.z + front * (2 + Math.random() * 8));
+        ai.goal.x = THREE.MathUtils.clamp(ai.goal.x, 2 - HALF, HALF - 2); ai.goal.z = THREE.MathUtils.clamp(ai.goal.z, 2 - HALF, HALF - 2);
+      }
     }
   }
   ai.swap -= dt; ai.ice -= dt; ai.dashCool -= dt; bot.dashT = (bot.dashT || 0) - dt;
@@ -1117,7 +1156,7 @@ function updateBot(bot, dt) {
     if (dir.length() < 1.5) ai.memory = 0;
   } else dir = ai.goal.clone().sub(bot.pos).setY(0);
 
-  const target = rescue ? fallen.pos : see || ai.memory <= 0 ? foe.pos : ai.last;
+  const target = rescue ? fallen.pos : known || ai.goal;
   if (mapId === 'arena' && target.y > 1 && Math.abs(target.x) > 11 && bot.pos.y < 1.5) { // subir a escada
     const side = Math.sign(target.x), z = -bot.pos.z * side;
     const onStairs = Math.abs(bot.pos.x - 15 * side) < 1 && z > 2 && z < 11;
@@ -1132,6 +1171,11 @@ function updateBot(bot, dt) {
   if (reviving) return;
   if (!bot.ammo || (!see && bot.ammo < bot.weapon.mag * 0.5)) reload(bot);
   const aimAt = () => foe.pos.clone().add(V(0, 1 - 0.35 * foe.low, 0)).sub(eye(bot)).normalize();
+  ai.nadeCool -= dt; // granada do aliado: inimigo escondido, longe dele e do jogador
+  if (bot === ally && !see && ai.memory > 0 && ai.memory < 4.5 && ai.nades > 0 && ai.nadeCool <= 0 && dist > 8 && dist < 17 && ai.last.distanceTo(player.pos) > 8) {
+    bot.group.rotation.y = Math.atan2(-to.x, -to.z);
+    if (botNade(bot, ai.last)) { ai.nades--; ai.nadeCool = 12; }
+  }
   if (!see && dist < 15 && ai.ice < 6 && bot.key !== 'soco') { // quebra gelo e caixa no caminho
     const aim = aimAt();
     ray.set(eye(bot), aim);
@@ -1169,6 +1213,16 @@ function throwNade() {
   vel.y += 4;
   nades.push({ m, vel, type: gType, t: 1.8 });
 }
+function botNade(bot, spot) { // arremesso em arco que cai no ponto conhecido
+  const from = eye(bot), t = 1.1;
+  const vel = V((spot.x - from.x) / t, (spot.y - from.y) / t + GRAVITY * t / 2, (spot.z - from.z) / t);
+  const next = from.clone().addScaledVector(vel.clone().normalize(), 2);
+  if (!clear(from, next)) return false; // parede na cara: não joga
+  const m = mesh(scene, ball(0.13), mat(0x3f5a2a));
+  m.position.copy(from); m.position.owner = bot; bot.throwT = 0.35;
+  nades.push({ m, vel, type: 0, t: 1.3 });
+  return true;
+}
 function updateNades(dt) {
   for (const n of [...nades]) {
     n.vel.y -= GRAVITY * dt;
@@ -1201,10 +1255,11 @@ function explode(pos, type) {
   } else {
     burst(pos, 0xff6a00, 40); burst(pos, 0xffd040, 25); burst(pos, 0x555555, 25);
     muzzleLight.position.copy(pos); muzzleLight.intensity = 8;
+    const by = pos.owner; // sem dono = granada do jogador
     for (const a of active()) {
-      if (a === ally || a.hp <= 0) continue; // sem fogo amigo
+      if (a.hp <= 0 || (by ? a.team === by.team : a === ally)) continue; // sem fogo amigo
       const chest = a.pos.clone().add(V(0, 1, 0)), d = pos.distanceTo(chest);
-      if (state === 'play' && d < 7 && clear(pos, chest)) hurt(a === player ? bot : player, a, 100 * (1 - d / 7), false, false, chest, true);
+      if (state === 'play' && d < 7 && clear(pos, chest)) hurt(by || (a === player ? bot : player), a, 100 * (1 - d / 7), false, false, chest, true);
     }
   }
 }
@@ -1260,7 +1315,7 @@ function resetRound() {
   const duo = mode === '2v2';
   [[player, duo ? -3 : 0, 16], [bot, duo ? -3 : 0, -16], [ally, 3, 16], [bot2, 3, -16]].forEach(([a, x, z]) => {
     a.pos.set(x, 0, z); a.last.copy(a.pos);
-    Object.assign(a, { hp: active().includes(a) ? 100 : 0, cool: 0, reload: 0, vy: 0, floor: 0, foe: null, down: false, rev: 0, crouch: false, kits: 2, healing: 0 });
+    Object.assign(a, { hp: active().includes(a) ? 100 : 0, cool: 0, reload: 0, vy: 0, floor: 0, foe: null, down: false, rev: 0, crouch: false, kits: 2, healing: 0, downBy: null, attacker: null });
   });
   player.ammo = player.weapon.mag;
   yaw = pitch = 0;
@@ -1269,7 +1324,7 @@ function resetRound() {
     b.group.rotation.y = b.team ? Math.PI : 0;
     b.dashT = 0; b.mags = {}; setWeapon(b, BOT_WEAPON);
     b.ai = { seen: 0, think: 0, goal: V(), strafe: b === bot2 ? -1 : 1, swap: 0, ice: 3, dashCool: 2, dashDir: V(), lastHp: 100, blind: 0,
-      memory: 0, last: V(), path: null, repath: 0, obstacle: null, stuck: 0, detour: 0, side: b === bot2 ? -1 : 1, danger: 0, duck: false,
+      memory: 0, last: V(), nades: 1, nadeCool: 3, path: null, repath: 0, obstacle: null, stuck: 0, detour: 0, side: b === bot2 ? -1 : 1, danger: 0, duck: false,
       delay: BOT.reaction[0] + Math.random() * (BOT.reaction[1] - BOT.reaction[0]) };
   }
 }
@@ -1441,7 +1496,7 @@ function loop() {
     for (const b of bots()) if (state === 'play' && b.hp > 0) updateBot(b, dt);
   }
   updateCamera();
-  for (const a of [player, bot, ally, bot2]) {
+  for (const a of cast) {
     a.flash -= dt;
     animate(a, dt);
     a.blob.visible = a.group.visible; a.blob.position.set(a.pos.x, (a.floor || 0) + 0.03, a.pos.z);
@@ -1457,6 +1512,13 @@ function loop() {
   }
   $('score').textContent = `${us()} ${mine} x ${theirs} ${them()}`;
   $('life').firstChild.style.width = Math.max(0, player.hp) + '%';
+  const kits = player.kits ?? 2;
+  $('kitBox').querySelector('b').textContent = kits;
+  $('kitBox').classList.toggle('zero', kits <= 0);
+  $('nadeBox').querySelector('b').textContent = gren[gType];
+  $('nadeBox').querySelector('small').textContent = NADES[gType];
+  $('nadeBox').querySelector('circle').setAttribute('fill', ['#4f7a35', '#8d949e', '#d8c93a'][gType]); // cor da granada escolhida
+  $('nadeBox').classList.toggle('zero', gren[gType] <= 0);
   $('ammo').textContent = player.weapon.cat === 'soco' ? 'Soco ∞' : player.healing > 0 ? 'Usando kit...' : player.reload > 0 ? 'Recarregando...' : `${player.weapon.name} ${player.ammo} / ${player.weapon.mag}`;
   for (const [id, a] of [['bar', bot], ['bar2', ally], ['bar3', bot2]]) {
     const p = a.pos.clone().add(V(0, 2.3, 0)).project(camera);
@@ -2132,7 +2194,7 @@ const drawer = el('div', 'drawer'); drawer.className = 'opts';
 const secs = {};
 for (const k of ['armas', 'personagens', 'inventario', 'ajustes']) { secs[k] = el('div', 'sec-' + k); secs[k].hidden = true; drawer.append(secs[k]); }
 const move2 = (k, id) => secs[k].append($(id).previousElementSibling, $(id));
-move2('armas', 'weapons'); move2('ajustes', 'colors'); move2('ajustes', 'levels'); secs.ajustes.append(gfxBtn);
+move2('armas', 'weapons'); $('colors').previousElementSibling.hidden = $('colors').hidden = true; move2('ajustes', 'levels'); secs.ajustes.append(gfxBtn);
 $('menu').append(drawer);
 function openSec(k) {
   const open = k && secs[k].hidden;
