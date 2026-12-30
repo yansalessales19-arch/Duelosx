@@ -665,7 +665,7 @@ function move(a, dx, dz, dt) {
   for (const [axis, d] of [['x', dx], ['z', dz]]) {
     const old = a.pos[axis];
     a.pos[axis] += d;
-    if (boxes.some(b => over(a.pos, b) && b.max.y - a.pos.y > STEP)) { a.pos[axis] = old; free = false; }
+    if (boxes.some(b => over(a.pos, b) && b.max.y - a.pos.y > STEP && b.min.y - a.pos.y < 1.2)) { a.pos[axis] = old; free = false; }
   }
   let floor = 0;
   boxes.forEach(b => { if (over(a.pos, b) && b.max.y - a.pos.y <= STEP) floor = Math.max(floor, b.max.y); });
