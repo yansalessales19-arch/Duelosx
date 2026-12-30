@@ -1,6 +1,7 @@
 (()=>{
 const touch=matchMedia('(pointer:coarse)').matches;
 let myShot=false,myWeapon='',lastHp=100,ws,slot=0,net=false,room=null,target=null,rp=0,remoteNade=false;
+window.net1=()=>net;
 const send=m=>ws&&ws.readyState===1&&ws.send(JSON.stringify(m));
 const el=(h,css)=>{const d=document.createElement('div');d.innerHTML=h;d.style.cssText=css;document.body.append(d);return d;};
 const open=el('<button>MULTIPLAYER ONLINE</button>','position:fixed;top:90px;left:14px;z-index:9');

@@ -2,6 +2,7 @@
 const foe1=bot;
 const myWeapon={},kills=[];
 let ws,me=0,host=false,on=false,room,L=[],T=[],rem=false,last=[];
+window.net2=()=>on;
 const send=m=>ws&&ws.readyState===1&&ws.send(JSON.stringify(m));
 const add=(tag,css)=>{const d=document.createElement(tag);d.style.cssText=css;document.body.append(d);return d;};
 const open=add('button','position:fixed;top:140px;left:14px;z-index:9');open.textContent='SALA 2v2';

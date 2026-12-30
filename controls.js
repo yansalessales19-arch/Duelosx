@@ -266,7 +266,7 @@ function play(g,down,now,dt){
  yaw-=ax('lx')*s;pitch=Math.max(-1,Math.min(.8,pitch-ax('ly')*s*.7));
  if(firing&&C.vib&&now>buzz){buzz=now+150;g.vibrationActuator?.playEffect('dual-rumble',{duration:80,weakMagnitude:C.vib/100,strongMagnitude:C.vib/200})?.catch(()=>{});}
  // assistência de mira: só quando o alvo está visível e já perto da mira
- if(!C.assist||!bot.group.visible||bot.pos.distanceTo(player.pos)>20||!canSee(eye(player),eye(bot)))return;
+ if(window.net1?.()||window.net2?.()||!C.assist||!bot.group.visible||bot.pos.distanceTo(player.pos)>20||!canSee(eye(player),eye(bot)))return;
  const d=bot.pos.clone().add(V(0,1.2-.35*bot.low,0)).sub(camera.position).normalize();
  const a=Math.atan2(-d.x,-d.z)-yaw,dy=Math.atan2(Math.sin(a),Math.cos(a)),dp=Math.asin(d.y)-recoil-pitch;
  if(Math.hypot(dy,dp)>.3)return;
